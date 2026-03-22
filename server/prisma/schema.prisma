@@ -1,0 +1,57 @@
+generator client {
+    provider = "prisma-client-js"
+    output   = "../src/generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+model User {
+    id              String   @id @default(cuid())
+    email           String   @unique
+    passwordHash    String
+    role            Role     @default(USER)
+    isEmailVerified Boolean  @default(false)
+    createdAt       DateTime @default(now())
+    updatedAt       DateTime @updatedAt
+
+    sessions       Session[]
+    passwordResets PasswordResetToken[]
+}
+
+enum Role {
+    USER
+    ADMIN
+}
+
+model Session {
+    id               String    @id @default(cuid())
+    userId           String
+    sessionTokenHash String    @unique
+    csrfTokenHash    String
+    expiresAt        DateTime
+    lastSeenAt       DateTime  @default(now())
+    ipAddress        String?
+    userAgent        String?
+    revokedAt        DateTime?
+    createdAt        DateTime  @default(now())
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
+    @@index([expiresAt])
+}
+
+model PasswordResetToken {
+    id        String    @default(cuid())
+    userId    String
+    tokenHash String    @unique
+    expiresAt DateTime
+    usedAt    DateTime?
+    createdAt DateTime  @default(now())
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
+}
